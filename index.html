@@ -1,0 +1,1808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AXIOM LAB — Physics Escape Room</title>
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #080a06;
+  --surface:  #0d110a;
+  --panel:    #111609;
+  --border:   rgba(138,200,60,0.18);
+  --border2:  rgba(255,160,30,0.2);
+  --green:    #8ac83c;
+  --green2:   #b4e05a;
+  --amber:    #ffa01e;
+  --amber2:   #ffcc70;
+  --red:      #ff4040;
+  --dim:      #3a4a28;
+  --text:     #c8d8a8;
+  --text2:    #8a9870;
+  --glow-g:   0 0 24px rgba(138,200,60,0.35);
+  --glow-a:   0 0 24px rgba(255,160,30,0.35);
+  --glow-r:   0 0 24px rgba(255,64,64,0.35);
+  --font-crt: 'VT323', monospace;
+  --font-ui:  'Syne', sans-serif;
+  --font-mono:'JetBrains Mono', monospace;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font-ui);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* === NOISE TEXTURE OVERLAY === */
+body::after{
+  content:'';position:fixed;inset:0;z-index:9999;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events:none;opacity:0.6;
+}
+
+/* === SCANLINES === */
+body::before{
+  content:'';position:fixed;inset:0;z-index:9998;
+  background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,0.08) 3px,rgba(0,0,0,0.08) 4px);
+  pointer-events:none;
+}
+
+/* === HEX GRID BG === */
+.hex-bg{
+  position:fixed;inset:0;z-index:0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cpath d='M28 0 L56 16 L56 50 L28 66 L0 50 L0 16 Z' fill='none' stroke='rgba(138,200,60,0.04)' stroke-width='1'/%3E%3Cpath d='M28 50 L56 66 L56 100 L28 116 L0 100 L0 66 Z' fill='none' stroke='rgba(138,200,60,0.04)' stroke-width='1'/%3E%3C/svg%3E");
+  background-size:56px 100px;
+  animation:hexDrift 60s linear infinite;
+}
+@keyframes hexDrift{to{background-position:56px 100px;}}
+
+/* ======= SCREENS ======= */
+.screen{
+  position:fixed;inset:0;z-index:10;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  padding:20px;
+  transition:opacity 0.6s,transform 0.6s;
+}
+.screen.hidden{opacity:0;pointer-events:none;transform:translateY(12px);}
+
+/* ========= INTRO ========= */
+#screen-intro{
+  gap:22px;text-align:center;
+  background:radial-gradient(ellipse at 50% 40%,rgba(138,200,60,0.06) 0%,transparent 70%);
+}
+
+.intro-badge{
+  font-family:var(--font-mono);font-size:11px;
+  letter-spacing:4px;color:var(--amber);
+  border:1px solid var(--border2);
+  padding:6px 20px;border-radius:2px;
+  animation:pulse-amber 2s ease-in-out infinite;
+}
+@keyframes pulse-amber{0%,100%{box-shadow:none}50%{box-shadow:var(--glow-a);}}
+
+.intro-title{
+  font-family:var(--font-crt);
+  font-size:clamp(36px,8vw,96px);
+  color:var(--green2);
+  line-height:0.9;
+  text-shadow:0 0 40px rgba(138,200,60,0.5),0 0 80px rgba(138,200,60,0.2);
+  letter-spacing:6px;
+  animation:titleFlicker 8s ease-in-out infinite;
+}
+@keyframes titleFlicker{
+  0%,94%,96%,98%,100%{opacity:1}
+  95%{opacity:0.7}97%{opacity:0.85}99%{opacity:0.9}
+}
+
+.intro-story{
+  max-width:560px;width:100%;
+  background:rgba(138,200,60,0.03);
+  border:1px solid var(--border);
+  border-left:3px solid var(--green);
+  padding:20px 24px;
+  text-align:left;
+  font-size:14px;line-height:1.9;
+  color:var(--text2);
+}
+.intro-story strong{color:var(--amber);}
+.intro-story .sys-line{
+  font-family:var(--font-mono);font-size:12px;
+  color:var(--green);letter-spacing:2px;
+  margin-bottom:10px;
+  display:block;
+}
+
+.form-group{
+  display:flex;flex-direction:column;gap:10px;
+  width:100%;max-width:400px;
+}
+.field-label{
+  font-family:var(--font-mono);font-size:10px;
+  letter-spacing:3px;color:var(--text2);
+}
+.lab-input{
+  background:rgba(138,200,60,0.04);
+  border:1px solid var(--border);
+  border-bottom:2px solid var(--green);
+  color:var(--green2);
+  font-family:var(--font-crt);font-size:20px;
+  letter-spacing:3px;padding:10px 14px;
+  outline:none;width:100%;
+  transition:border-color 0.2s,box-shadow 0.2s;
+}
+.lab-input:focus{border-color:var(--amber);box-shadow:var(--glow-a);}
+
+.size-row{display:flex;gap:8px;}
+.size-btn{
+  flex:1;background:transparent;
+  border:1px solid var(--dim);
+  color:var(--text2);font-family:var(--font-mono);
+  font-size:12px;letter-spacing:1px;
+  padding:8px 4px;cursor:pointer;
+  transition:all 0.2s;
+}
+.size-btn:hover,.size-btn.active{
+  border-color:var(--green);color:var(--green);
+  background:rgba(138,200,60,0.07);
+}
+
+.btn-launch{
+  background:linear-gradient(135deg,var(--green),#3a7000);
+  border:none;color:#050800;
+  font-family:var(--font-ui);font-weight:800;
+  font-size:14px;letter-spacing:3px;
+  padding:14px 40px;cursor:pointer;
+  text-transform:uppercase;
+  transition:all 0.2s;
+  clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);
+}
+.btn-launch:hover{transform:translateY(-2px);box-shadow:var(--glow-g);}
+
+/* ========= GAME LAYOUT ========= */
+#screen-game{
+  flex-direction:row;align-items:stretch;
+  padding:0;background:var(--bg);
+}
+
+/* HUD */
+.hud{
+  position:fixed;top:0;left:0;right:0;z-index:200;
+  height:48px;
+  display:flex;align-items:center;gap:16px;
+  background:rgba(8,10,6,0.96);
+  border-bottom:1px solid var(--border);
+  padding:0 20px;
+  backdrop-filter:blur(8px);
+}
+.hud-seg{
+  display:flex;align-items:center;gap:6px;
+  font-family:var(--font-mono);font-size:11px;
+}
+.hud-seg .lbl{color:var(--dim);letter-spacing:2px;}
+.hud-seg .val{color:var(--green2);font-weight:700;letter-spacing:1px;}
+.hud-sep{width:1px;height:20px;background:var(--border);}
+.hud-spacer{flex:1;}
+.timer{
+  font-family:var(--font-crt);font-size:24px;
+  color:var(--green2);letter-spacing:4px;
+  text-shadow:0 0 12px rgba(138,200,60,0.5);
+  transition:color 0.3s;
+}
+.timer.warn{color:var(--amber);text-shadow:0 0 12px rgba(255,160,30,0.5);}
+.timer.crit{color:var(--red);text-shadow:0 0 12px rgba(255,64,64,0.6);animation:critBlink 0.4s step-end infinite;}
+@keyframes critBlink{0%,100%{opacity:1}50%{opacity:0.4}}
+
+/* SIDEBAR */
+.sidebar{
+  width:210px;flex-shrink:0;
+  background:var(--surface);
+  border-right:1px solid var(--border);
+  padding-top:48px;
+  display:flex;flex-direction:column;
+  overflow-y:auto;
+}
+.nav-item{
+  padding:13px 16px;
+  display:flex;align-items:center;gap:10px;
+  font-family:var(--font-mono);font-size:11px;
+  letter-spacing:1px;color:var(--dim);
+  border-left:2px solid transparent;
+  transition:all 0.2s;cursor:default;
+  border-bottom:1px solid rgba(138,200,60,0.05);
+}
+.nav-item .nav-ico{font-size:15px;flex-shrink:0;}
+.nav-item .nav-name{font-size:10px;letter-spacing:2px;}
+.nav-item .nav-state{margin-left:auto;font-size:10px;}
+.nav-item.active{
+  color:var(--green2);border-left-color:var(--green2);
+  background:rgba(138,200,60,0.05);
+}
+.nav-item.done{
+  color:var(--amber);border-left-color:var(--amber);
+}
+.nav-item.locked{opacity:0.3;}
+
+.collected{
+  margin-top:auto;
+  padding:14px 16px;
+  border-top:1px solid var(--border);
+  font-family:var(--font-mono);
+}
+.collected-title{
+  font-size:9px;letter-spacing:3px;color:var(--dim);
+  margin-bottom:10px;
+}
+.code-chip{
+  display:flex;justify-content:space-between;
+  align-items:center;padding:5px 0;
+  border-bottom:1px solid rgba(138,200,60,0.06);
+  font-size:10px;color:var(--text2);
+}
+.code-chip .chip-val{
+  font-family:var(--font-crt);font-size:14px;
+  color:var(--amber);letter-spacing:2px;
+}
+.code-chip .chip-val.hidden-val{color:var(--dim);}
+
+/* MAIN */
+.main{
+  flex:1;overflow-y:auto;
+  padding:68px 28px 40px;
+}
+
+/* ========= ROOM PANELS ========= */
+.room{display:none;}
+.room.active{display:block;animation:roomIn 0.4s ease both;}
+@keyframes roomIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+
+.room-hdr{
+  display:flex;align-items:flex-start;gap:14px;
+  margin-bottom:24px;
+  padding-bottom:20px;
+  border-bottom:1px solid var(--border);
+}
+.room-num{
+  font-family:var(--font-crt);font-size:72px;
+  color:rgba(138,200,60,0.1);line-height:1;
+  flex-shrink:0;
+}
+.room-meta h2{
+  font-family:var(--font-ui);font-weight:800;
+  font-size:clamp(15px,2.5vw,22px);
+  color:var(--green2);letter-spacing:2px;
+  text-transform:uppercase;margin-bottom:6px;
+}
+.room-mission{
+  font-family:var(--font-mono);font-size:11px;
+  color:var(--text2);letter-spacing:1px;
+}
+.prog-wrap{
+  height:3px;background:rgba(138,200,60,0.1);
+  border-radius:2px;margin-top:10px;overflow:hidden;
+}
+.prog-bar{
+  height:100%;
+  background:linear-gradient(90deg,var(--green),var(--amber));
+  transition:width 0.6s ease;border-radius:2px;
+}
+
+/* CARDS */
+.card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:4px;
+  padding:24px;
+  margin-bottom:16px;
+  position:relative;overflow:hidden;
+  transition:opacity 0.4s;
+}
+.card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--green),transparent);
+  opacity:0.4;
+}
+.card.locked-card{
+  opacity:0.35;pointer-events:none;
+}
+.card-tag{
+  font-family:var(--font-mono);font-size:9px;
+  letter-spacing:3px;color:var(--amber);
+  margin-bottom:14px;text-transform:uppercase;
+}
+.card h3{
+  font-family:var(--font-ui);font-weight:700;
+  font-size:15px;color:var(--text);
+  margin-bottom:14px;line-height:1.5;
+}
+.card p{
+  font-size:13px;line-height:1.9;color:var(--text2);
+  margin-bottom:10px;
+}
+.hl{color:var(--green2);font-weight:700;}
+.hl-a{color:var(--amber);font-weight:700;}
+
+/* FORMULA BOX */
+.formula{
+  font-family:var(--font-crt);font-size:22px;
+  background:rgba(0,0,0,0.5);
+  border:1px solid rgba(138,200,60,0.2);
+  border-left:3px solid var(--green);
+  padding:12px 18px;margin:14px 0;
+  color:var(--green2);letter-spacing:3px;
+  text-shadow:0 0 10px rgba(138,200,60,0.3);
+}
+
+/* SVG DIAGRAMS */
+.diagram-wrap{
+  display:flex;justify-content:center;margin:16px 0;
+}
+
+/* OPTION BUTTONS */
+.opts{display:flex;flex-direction:column;gap:8px;margin:14px 0;}
+.opt{
+  background:rgba(0,0,0,0.3);
+  border:1px solid var(--border);
+  color:var(--text);font-family:var(--font-mono);
+  font-size:12px;letter-spacing:1px;
+  padding:12px 16px;cursor:pointer;
+  text-align:left;display:flex;align-items:flex-start;gap:12px;
+  transition:all 0.18s;border-radius:2px;
+}
+.opt:hover:not(:disabled){
+  border-color:var(--green2);color:var(--green2);
+  background:rgba(138,200,60,0.06);
+  transform:translateX(6px);
+}
+.opt-key{
+  width:20px;height:20px;
+  border:1px solid currentColor;border-radius:2px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:10px;flex-shrink:0;margin-top:1px;
+}
+.opt.correct-ans{
+  border-color:var(--green2);color:var(--green2);
+  background:rgba(138,200,60,0.08);pointer-events:none;
+}
+.opt.wrong-ans{
+  border-color:var(--red);color:var(--red);
+  background:rgba(255,64,64,0.06);
+  animation:shakeX 0.4s;
+}
+@keyframes shakeX{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.opt:disabled{cursor:default;}
+
+/* HINT BUBBLE — Socratic question, not the answer */
+.hint-bubble{
+  display:none;
+  margin-top:12px;
+  background:rgba(255,160,30,0.06);
+  border:1px solid rgba(255,160,30,0.25);
+  border-left:3px solid var(--amber);
+  padding:14px 16px;
+  border-radius:2px;
+  animation:fadeSlide 0.35s ease both;
+}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+.hint-bubble.show{display:block;}
+.hint-q-label{
+  font-family:var(--font-mono);font-size:9px;
+  letter-spacing:3px;color:var(--amber);
+  margin-bottom:8px;
+}
+.hint-question{
+  font-size:13px;color:var(--amber2);line-height:1.7;
+  font-family:var(--font-mono);
+}
+.hint-tries{
+  font-size:10px;color:var(--text2);margin-top:8px;
+  font-family:var(--font-mono);
+}
+
+/* INPUT ROW */
+.inp-row{
+  display:flex;align-items:center;gap:10px;
+  margin-top:14px;flex-wrap:wrap;
+}
+.ans-inp{
+  background:rgba(0,0,0,0.6);
+  border:none;
+  border-bottom:2px solid var(--dim);
+  color:var(--green2);
+  font-family:var(--font-crt);font-size:24px;
+  letter-spacing:4px;padding:8px 12px;
+  outline:none;width:160px;text-align:center;
+  text-transform:uppercase;
+  transition:border-color 0.2s,box-shadow 0.2s;
+}
+.ans-inp:focus{border-color:var(--green);box-shadow:0 2px 0 var(--green);}
+.ans-inp.ok{border-color:var(--green2);color:var(--green2);}
+.ans-inp.bad{border-color:var(--red);color:var(--red);animation:shakeX 0.4s;}
+
+.btn-sub{
+  background:rgba(138,200,60,0.1);
+  border:1px solid var(--green);
+  color:var(--green2);font-family:var(--font-mono);
+  font-size:11px;letter-spacing:2px;
+  padding:10px 22px;cursor:pointer;
+  transition:all 0.2s;text-transform:uppercase;
+}
+.btn-sub:hover{background:rgba(138,200,60,0.2);box-shadow:var(--glow-g);}
+.btn-sub:disabled{opacity:0.3;cursor:not-allowed;}
+
+/* ===== MINI PUZZLE (code reveal) ===== */
+.mini-puzzle{
+  display:none;
+  background:rgba(0,0,0,0.7);
+  border:1px solid var(--amber);
+  padding:20px 24px;margin-top:16px;
+  border-radius:4px;
+  animation:fadeSlide 0.4s ease both;
+}
+.mini-puzzle.show{display:block;}
+.mp-label{
+  font-family:var(--font-mono);font-size:9px;
+  letter-spacing:4px;color:var(--amber);margin-bottom:14px;
+}
+.mp-desc{
+  font-size:13px;color:var(--text2);line-height:1.8;
+  margin-bottom:14px;font-family:var(--font-mono);
+}
+.mp-cipher{
+  font-family:var(--font-crt);font-size:20px;
+  color:var(--amber2);letter-spacing:6px;
+  margin-bottom:14px;
+  text-shadow:0 0 10px rgba(255,160,30,0.4);
+}
+.mp-inp-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.mp-inp{
+  background:rgba(0,0,0,0.7);
+  border:none;border-bottom:2px solid var(--amber);
+  color:var(--amber2);font-family:var(--font-crt);
+  font-size:22px;letter-spacing:4px;
+  padding:6px 12px;width:140px;text-align:center;
+  text-transform:uppercase;outline:none;
+}
+.mp-inp.ok{border-color:var(--green2);color:var(--green2);}
+.mp-inp.bad{border-color:var(--red);animation:shakeX 0.4s;}
+.mp-hint-bubble{
+  display:none;
+  margin-top:10px;font-family:var(--font-mono);font-size:12px;
+  color:var(--amber);
+  background:rgba(255,160,30,0.05);
+  border-left:2px solid var(--amber);
+  padding:10px 14px;
+}
+.mp-hint-bubble.show{display:block;animation:fadeSlide 0.3s ease both;}
+
+.btn-mp{
+  background:rgba(255,160,30,0.1);
+  border:1px solid var(--amber);
+  color:var(--amber2);font-family:var(--font-mono);
+  font-size:11px;letter-spacing:2px;
+  padding:8px 18px;cursor:pointer;
+  transition:all 0.2s;
+}
+.btn-mp:hover{background:rgba(255,160,30,0.2);}
+
+/* UNLOCK BANNER */
+.unlock-banner{
+  display:none;
+  text-align:center;padding:20px;
+  margin-top:12px;
+  background:rgba(138,200,60,0.04);
+  border:1px solid var(--green);
+  border-radius:4px;
+}
+.unlock-banner.show{display:block;animation:unlockPop 0.5s cubic-bezier(0.34,1.56,0.64,1) both;}
+@keyframes unlockPop{0%{transform:scale(0.85);opacity:0}100%{transform:scale(1);opacity:1}}
+.unlock-code-display{
+  font-family:var(--font-crt);font-size:42px;
+  color:var(--green2);letter-spacing:10px;
+  text-shadow:0 0 30px rgba(138,200,60,0.6),0 0 60px rgba(138,200,60,0.2);
+  margin:8px 0;
+}
+.unlock-lbl{
+  font-family:var(--font-mono);font-size:9px;
+  letter-spacing:4px;color:var(--dim);margin-bottom:6px;
+}
+.unlock-note{
+  font-size:11px;color:var(--text2);font-family:var(--font-mono);margin-top:8px;
+}
+
+/* NEXT BTN */
+.btn-next{
+  display:none;margin-top:14px;
+  background:linear-gradient(135deg,var(--amber),#a06000);
+  border:none;color:#100800;
+  font-family:var(--font-ui);font-weight:800;
+  font-size:13px;letter-spacing:2px;
+  padding:12px 32px;cursor:pointer;
+  clip-path:polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%);
+  transition:all 0.2s;text-transform:uppercase;
+}
+.btn-next:hover{transform:translateY(-2px);box-shadow:var(--glow-a);}
+.btn-next.show{display:inline-block;animation:fadeSlide 0.4s 0.2s both;}
+
+/* TABLE */
+.data-table{
+  width:100%;border-collapse:collapse;
+  font-family:var(--font-mono);font-size:12px;
+  margin:14px 0;
+}
+.data-table th{
+  padding:8px 12px;text-align:left;
+  color:var(--amber);font-size:10px;letter-spacing:2px;
+  border-bottom:1px solid var(--border2);
+}
+.data-table td{
+  padding:8px 12px;color:var(--text2);
+  border-bottom:1px solid rgba(138,200,60,0.06);
+}
+.data-table .val-cell{color:var(--green2);}
+
+/* FINAL PORTAL */
+.final-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:14px;
+}
+@media(max-width:600px){.final-grid{grid-template-columns:1fr;}}
+.final-field{
+  background:rgba(0,0,0,0.5);
+  border:1px solid var(--border);padding:14px;
+}
+.final-field label{
+  display:block;font-family:var(--font-mono);
+  font-size:9px;letter-spacing:3px;color:var(--amber);margin-bottom:8px;
+}
+.final-field input{
+  width:100%;background:transparent;
+  border:none;border-bottom:1px solid var(--dim);
+  color:var(--green2);font-family:var(--font-crt);
+  font-size:20px;letter-spacing:4px;
+  padding:6px 0;outline:none;text-transform:uppercase;
+  transition:border-color 0.2s;
+}
+.final-field input:focus{border-color:var(--green);}
+.final-field input.ok{border-color:var(--green2);}
+.final-field input.bad{border-color:var(--red);animation:shakeX 0.4s;}
+
+.btn-escape{
+  display:block;width:100%;margin-top:20px;
+  background:linear-gradient(135deg,var(--green),#1a5000);
+  border:none;color:#010a00;
+  font-family:var(--font-ui);font-weight:800;
+  font-size:16px;letter-spacing:4px;
+  padding:16px;cursor:pointer;
+  text-transform:uppercase;
+  transition:all 0.2s;
+}
+.btn-escape:hover{box-shadow:var(--glow-g);transform:translateY(-2px);}
+
+/* ========= VICTORY ========= */
+#screen-victory{
+  gap:20px;text-align:center;
+  background:radial-gradient(ellipse at center,rgba(138,200,60,0.08) 0%,transparent 65%);
+}
+.vic-title{
+  font-family:var(--font-crt);
+  font-size:clamp(32px,7vw,80px);
+  color:var(--green2);letter-spacing:6px;
+  text-shadow:0 0 40px rgba(138,200,60,0.6),0 0 100px rgba(138,200,60,0.2);
+  animation:titleFlicker 4s infinite;
+}
+.vic-sub{
+  font-family:var(--font-mono);font-size:12px;
+  color:var(--amber);letter-spacing:4px;
+}
+.score-card{
+  background:var(--panel);border:1px solid var(--green);
+  padding:24px;max-width:480px;width:100%;
+  box-shadow:var(--glow-g);
+}
+.score-card h3{
+  font-family:var(--font-mono);font-size:10px;
+  letter-spacing:4px;color:var(--amber);margin-bottom:18px;
+}
+.score-row{
+  display:flex;justify-content:space-between;
+  font-family:var(--font-mono);font-size:12px;
+  padding:6px 0;border-bottom:1px solid rgba(138,200,60,0.08);
+  color:var(--text2);
+}
+.score-row .sv{color:var(--green2);}
+.score-total{
+  font-family:var(--font-crt);font-size:48px;
+  color:var(--amber2);letter-spacing:6px;
+  text-shadow:0 0 20px rgba(255,160,30,0.5);
+  margin-top:14px;text-align:center;
+}
+.lb-wrap{
+  max-width:480px;width:100%;
+  background:var(--panel);
+  border:1px solid var(--border2);padding:20px;
+}
+.lb-wrap h3{
+  font-family:var(--font-mono);font-size:10px;
+  letter-spacing:4px;color:var(--amber);margin-bottom:14px;
+}
+.lb-row{
+  display:flex;align-items:center;gap:10px;
+  padding:7px 0;border-bottom:1px solid rgba(138,200,60,0.06);
+  font-family:var(--font-mono);font-size:11px;
+}
+.lb-rank{width:20px;color:var(--amber);font-weight:700;}
+.lb-name{flex:1;color:var(--text2);}
+.lb-pts{color:var(--green2);}
+
+/* GAMEOVER */
+#screen-gameover{
+  gap:20px;text-align:center;
+  background:radial-gradient(ellipse at center,rgba(255,64,64,0.06) 0%,transparent 65%);
+}
+.go-title{
+  font-family:var(--font-crt);font-size:clamp(40px,8vw,88px);
+  color:var(--red);letter-spacing:6px;
+  text-shadow:0 0 40px rgba(255,64,64,0.6);
+  animation:glitch 3s infinite;
+}
+@keyframes glitch{
+  0%,88%,100%{transform:none;filter:none}
+  90%{transform:translateX(-4px);filter:hue-rotate(180deg)}
+  92%{transform:translateX(4px)}94%{transform:none;filter:none}
+}
+.go-box{
+  background:var(--panel);border:1px solid rgba(255,64,64,0.25);
+  padding:24px;max-width:440px;width:100%;
+  font-family:var(--font-mono);font-size:13px;color:var(--text2);
+  line-height:1.8;
+}
+
+/* CONFETTI */
+.cft{position:fixed;inset:0;pointer-events:none;z-index:500;overflow:hidden;}
+.cft-p{
+  position:absolute;top:-10px;
+  width:8px;height:8px;
+  animation:cftFall linear forwards;
+}
+@keyframes cftFall{
+  0%{transform:translateY(0) rotate(0);opacity:1}
+  100%{transform:translateY(110vh) rotate(720deg);opacity:0}
+}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  .sidebar{width:50px;}
+  .nav-item .nav-name,.nav-item .nav-state{display:none;}
+  .nav-item{justify-content:center;padding:12px;}
+  .main{padding:60px 14px 30px;}
+  .hud{padding:0 12px;gap:10px;}
+  .hud-seg .lbl{display:none;}
+}
+</style>
+</head>
+<body>
+<div class="hex-bg"></div>
+<div class="cft" id="cft"></div>
+
+<!-- ============ INTRO ============ -->
+<div class="screen" id="screen-intro">
+  <div class="intro-badge">⚗ AXIOM LABORATORY — BREACH EVENT ALPHA-7</div>
+  <div class="intro-title">PHYSICS<br>ESCAPE</div>
+
+  <div class="intro-story">
+    <span class="sys-line">&gt; AXIOM-CORE STATUS: CRITICAL LOCKDOWN</span>
+    The lab's AI has detected a <strong>cascade failure</strong> in the physics reactor. All exits are sealed. Six subsystems are offline — each guarded by a physics challenge.<br><br>
+    Solve each challenge to retrieve a <strong>fragment code</strong>. But beware: AXIOM-CORE learns from your mistakes and will ask harder questions each time you fail.
+  </div>
+
+  <div class="form-group">
+    <div>
+      <div class="field-label">TEAM DESIGNATION</div>
+      <input class="lab-input" id="teamName" placeholder="ENTER CALLSIGN" maxlength="20">
+    </div>
+    <div>
+      <div class="field-label">TEAM SIZE</div>
+      <div class="size-row">
+        <button class="size-btn active" onclick="setSize(this,3)">3 AGENTS</button>
+        <button class="size-btn" onclick="setSize(this,4)">4 AGENTS</button>
+        <button class="size-btn" onclick="setSize(this,5)">5 AGENTS</button>
+      </div>
+    </div>
+    <button class="btn-launch" onclick="startGame()">⚡ INITIATE SEQUENCE</button>
+  </div>
+</div>
+
+<!-- ============ GAME ============ -->
+<div class="screen hidden" id="screen-game">
+  <!-- HUD -->
+  <div class="hud">
+    <div class="hud-seg"><span class="lbl">TEAM//</span><span class="val" id="hTeam">—</span></div>
+    <div class="hud-sep"></div>
+    <div class="hud-seg"><span class="lbl">PTS//</span><span class="val" id="hScore">0</span></div>
+    <div class="hud-sep"></div>
+    <div class="hud-seg"><span class="lbl">ROOM//</span><span class="val" id="hRoom">1/6</span></div>
+    <div class="hud-spacer"></div>
+    <div class="timer" id="timer">45:00</div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="nav-item active" id="nav1"><span class="nav-ico">📊</span><span class="nav-name">KINEMATIC</span><span class="nav-state" id="ns1"></span></div>
+    <div class="nav-item locked" id="nav2"><span class="nav-ico">⚖️</span><span class="nav-name">NEWTON</span><span class="nav-state" id="ns2"></span></div>
+    <div class="nav-item locked" id="nav3"><span class="nav-ico">⚡</span><span class="nav-name">ENERGY</span><span class="nav-state" id="ns3"></span></div>
+    <div class="nav-item locked" id="nav4"><span class="nav-ico">💥</span><span class="nav-name">MOMENTUM</span><span class="nav-state" id="ns4"></span></div>
+    <div class="nav-item locked" id="nav5"><span class="nav-ico">🌀</span><span class="nav-name">CIRCULAR</span><span class="nav-state" id="ns5"></span></div>
+    <div class="nav-item locked" id="nav6"><span class="nav-ico">🔧</span><span class="nav-name">TORQUE</span><span class="nav-state" id="ns6"></span></div>
+
+    <div class="collected">
+      <div class="collected-title">COLLECTED CODES</div>
+      <div class="code-chip"><span>R1</span><span class="chip-val hidden-val" id="cc1">· · ·</span></div>
+      <div class="code-chip"><span>R2</span><span class="chip-val hidden-val" id="cc2">· · ·</span></div>
+      <div class="code-chip"><span>R3</span><span class="chip-val hidden-val" id="cc3">· · ·</span></div>
+      <div class="code-chip"><span>R4</span><span class="chip-val hidden-val" id="cc4">· · ·</span></div>
+      <div class="code-chip"><span>R5</span><span class="chip-val hidden-val" id="cc5">· · ·</span></div>
+      <div class="code-chip"><span>R6</span><span class="chip-val hidden-val" id="cc6">· · ·</span></div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="main">
+
+    <!-- ======== ROOM 1: KINEMATICS ======== -->
+    <div class="room active" id="room1">
+      <div class="room-hdr">
+        <div class="room-num">01</div>
+        <div class="room-meta">
+          <h2>Kinematics Control Room</h2>
+          <div class="room-mission">📡 Restore motion-tracking data by decoding velocity and acceleration</div>
+          <div class="prog-wrap"><div class="prog-bar" id="pb1" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <!-- Q1: Graph -->
+      <div class="card" id="r1q1">
+        <div class="card-tag">CHALLENGE A — Motion Graph Analysis</div>
+        <h3>The AI has scrambled the motion data. A car undergoes <span class="hl">constant acceleration</span>. Which graph correctly represents its <span class="hl">velocity over time</span>?</h3>
+        <div class="diagram-wrap">
+          <svg width="340" height="110" viewBox="0 0 340 110" xmlns="http://www.w3.org/2000/svg">
+            <!-- Graph A: curved v-t (wrong) -->
+            <g>
+              <line x1="10" y1="100" x2="100" y2="100" stroke="#2a3a1a" stroke-width="1"/>
+              <line x1="10" y1="10" x2="10" y2="100" stroke="#2a3a1a" stroke-width="1"/>
+              <text x="8" y="8" fill="#3a5020" font-size="8" font-family="monospace">v</text>
+              <text x="102" y="103" fill="#3a5020" font-size="8" font-family="monospace">t</text>
+              <path d="M10,90 Q30,85 50,60 Q70,30 95,15" fill="none" stroke="#8ac83c" stroke-width="1.5"/>
+              <text x="30" y="108" fill="#5a7a3a" font-size="9" font-family="monospace">GRAPH A</text>
+            </g>
+            <!-- Graph B: straight v-t (correct) -->
+            <g transform="translate(115,0)">
+              <line x1="10" y1="100" x2="100" y2="100" stroke="#2a3a1a" stroke-width="1"/>
+              <line x1="10" y1="10" x2="10" y2="100" stroke="#2a3a1a" stroke-width="1"/>
+              <text x="8" y="8" fill="#3a5020" font-size="8" font-family="monospace">v</text>
+              <text x="102" y="103" fill="#3a5020" font-size="8" font-family="monospace">t</text>
+              <line x1="10" y1="90" x2="95" y2="15" stroke="#ffa01e" stroke-width="1.5"/>
+              <text x="30" y="108" fill="#5a7a3a" font-size="9" font-family="monospace">GRAPH B</text>
+            </g>
+            <!-- Graph C: flat v-t (zero accel) -->
+            <g transform="translate(230,0)">
+              <line x1="10" y1="100" x2="100" y2="100" stroke="#2a3a1a" stroke-width="1"/>
+              <line x1="10" y1="10" x2="10" y2="100" stroke="#2a3a1a" stroke-width="1"/>
+              <text x="8" y="8" fill="#3a5020" font-size="8" font-family="monospace">v</text>
+              <text x="102" y="103" fill="#3a5020" font-size="8" font-family="monospace">t</text>
+              <line x1="10" y1="50" x2="95" y2="50" stroke="#8ac83c" stroke-width="1.5"/>
+              <text x="30" y="108" fill="#5a7a3a" font-size="9" font-family="monospace">GRAPH C</text>
+            </g>
+          </svg>
+        </div>
+        <div class="opts" id="r1q1-opts">
+          <button class="opt" onclick="tryOpt(this,'r1q1','A','wrong')"><span class="opt-key">A</span>Graph A — curved line (velocity increasing faster and faster)</button>
+          <button class="opt" onclick="tryOpt(this,'r1q1','B','correct')"><span class="opt-key">B</span>Graph B — straight diagonal line (velocity increases at constant rate)</button>
+          <button class="opt" onclick="tryOpt(this,'r1q1','C','wrong')"><span class="opt-key">C</span>Graph C — flat horizontal line (velocity stays constant)</button>
+        </div>
+        <div class="hint-bubble" id="r1q1-hint">
+          <div class="hint-q-label">🔬 AXIOM-CORE QUERY — Think before you try again:</div>
+          <div class="hint-question" id="r1q1-hq"></div>
+          <div class="hint-tries" id="r1q1-tries"></div>
+        </div>
+      </div>
+
+      <!-- Q2: Velocity calculation -->
+      <div class="card locked-card" id="r1q2">
+        <div class="card-tag">CHALLENGE B — Velocity Computation</div>
+        <h3>A probe starts at <span class="hl">u = 3 m/s</span>, accelerates at <span class="hl">a = 4 m/s²</span> for <span class="hl">t = 5 s</span>. What is its final velocity?</h3>
+        <div class="formula">v = u + at = ?</div>
+        <p>Enter the numerical answer (m/s):</p>
+        <div class="inp-row">
+          <input type="number" class="ans-inp" id="r1q2-inp" placeholder="??">
+          <button class="btn-sub" onclick="tryNum('r1q2',23)">SUBMIT</button>
+        </div>
+        <div class="hint-bubble" id="r1q2-hint">
+          <div class="hint-q-label">🔬 AXIOM-CORE QUERY:</div>
+          <div class="hint-question" id="r1q2-hq"></div>
+          <div class="hint-tries" id="r1q2-tries"></div>
+        </div>
+      </div>
+
+      <!-- MINI PUZZLE 1 -->
+      <div class="mini-puzzle" id="mp1">
+        <div class="mp-label">🔐 FRAGMENT CIPHER — DECODE YOUR ROOM CODE</div>
+        <div class="mp-desc">Your final velocity answer was <span style="color:var(--green2);font-size:16px;letter-spacing:2px;">23</span>. The cipher works like this:<br>
+        Take the two digits (2 and 3). The room code is formed by: <em>the SQUARE of the first digit</em> followed by <em>the second digit reversed in alphabet position (A=1, B=2… Z=26)</em>.<br>
+        So: first digit 2 → 2² = <span style="color:var(--amber)">?</span> &nbsp;|&nbsp; second digit 3 → letter <span style="color:var(--amber)">?</span> of the alphabet.<br>
+        Combine them → your code.</div>
+        <div class="mp-cipher">[ _ _ - _ ]</div>
+        <div class="mp-inp-row">
+          <input type="text" class="mp-inp" id="mp1-inp" placeholder="??-?" maxlength="4">
+          <button class="btn-mp" onclick="checkMP(1,'4-C','mp1')">UNLOCK</button>
+        </div>
+        <div class="mp-hint-bubble" id="mp1-mhint"></div>
+      </div>
+
+      <div class="unlock-banner" id="ub1">
+        <div class="unlock-lbl">⚡ ROOM 1 — FRAGMENT RECOVERED</div>
+        <div class="unlock-code-display" id="ud1"></div>
+        <div class="unlock-note">Kinematics subsystem restored. Proceed to Newton's Chamber.</div>
+      </div>
+      <button class="btn-next" id="bn1" onclick="goRoom(2)">ENTER NEWTON'S CHAMBER →</button>
+    </div>
+
+    <!-- ======== ROOM 2: NEWTON ======== -->
+    <div class="room" id="room2">
+      <div class="room-hdr">
+        <div class="room-num">02</div>
+        <div class="room-meta">
+          <h2>Newton's Laws Chamber</h2>
+          <div class="room-mission">⚖️ Identify force violations to restore the equilibrium field</div>
+          <div class="prog-wrap"><div class="prog-bar" id="pb2" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <!-- Q1: Force diagram MCQ -->
+      <div class="card" id="r2q1">
+        <div class="card-tag">CHALLENGE A — Force Diagram Audit</div>
+        <h3>A cargo crate slides across the floor at <span class="hl">constant velocity</span>. AXIOM-CORE asks: which statement is <span class="hl">physically correct</span>?</h3>
+        <div class="diagram-wrap">
+          <svg width="260" height="100" viewBox="0 0 260 100" xmlns="http://www.w3.org/2000/svg">
+            <rect x="90" y="30" width="80" height="50" fill="rgba(138,200,60,0.06)" stroke="#8ac83c" stroke-width="1.5" rx="2"/>
+            <text x="130" y="60" fill="#8ac83c" text-anchor="middle" font-size="12" font-family="monospace">CRATE</text>
+            <line x1="90" y1="55" x2="30" y2="55" stroke="#ff4040" stroke-width="1.5"/>
+            <polygon points="30,51 18,55 30,59" fill="#ff4040"/>
+            <text x="22" y="46" fill="#ff4040" font-size="9" font-family="monospace">f</text>
+            <line x1="170" y1="55" x2="230" y2="55" stroke="#ffa01e" stroke-width="1.5"/>
+            <polygon points="230,51 242,55 230,59" fill="#ffa01e"/>
+            <text x="233" y="46" fill="#ffa01e" font-size="9" font-family="monospace">F</text>
+            <line x1="110" y1="14" x2="170" y2="14" stroke="#8ac83c" stroke-width="1" stroke-dasharray="3"/>
+            <polygon points="170,10 180,14 170,18" fill="#8ac83c"/>
+            <text x="120" y="10" fill="#8ac83c" font-size="9" font-family="monospace">v = const</text>
+          </svg>
+        </div>
+        <div class="opts" id="r2q1-opts">
+          <button class="opt" onclick="tryOpt(this,'r2q1','A','wrong')"><span class="opt-key">A</span>The applied force F is greater than friction f — so the crate accelerates</button>
+          <button class="opt" onclick="tryOpt(this,'r2q1','B','correct')"><span class="opt-key">B</span>F equals f exactly — net force is zero, consistent with constant velocity</button>
+          <button class="opt" onclick="tryOpt(this,'r2q1','C','wrong')"><span class="opt-key">C</span>No force is needed to maintain constant velocity in any situation</button>
+          <button class="opt" onclick="tryOpt(this,'r2q1','D','wrong')"><span class="opt-key">D</span>Friction must be zero for the crate to move at all</button>
+        </div>
+        <div class="hint-bubble" id="r2q1-hint">
+          <div class="hint-q-label">🔬 AXIOM-CORE QUERY:</div>
+          <div class="hint-question" id="r2q1-hq"></div>
+          <div class="hint-tries" id="r2q1-tries"></div>
+        </div>
+      </div>
+
+      <!-- Q2: F = ma -->
+      <div class="card locked-card" id="r2q2">
+        <div class="card-tag">CHALLENGE B — Newton's Second Law</div>
+        <h3>A force of <span class="hl">48 N</span> acts on an object of mass <span class="hl">6 kg</span>. Compute the acceleration (m/s²).</h3>
+        <div class="formula">F = m × a → a = F ÷ m</div>
+        <div class="inp-row">
+          <input type="number" class="ans-inp" id="r2q2-inp" placeholder="??" style="width:120px;">
+          <button class="btn-sub" onclick="tryNum('r2q2',8)">SUBMIT</button>
+        </div>
+        <div class="hint-bubble" id="r2q2-hint">
+          <div class="hint-q-label">🔬 AXIOM-CORE QUERY:</div>
+          <div class="hint-question" id="r2q2-hq"></div>
+          <div class="hint-tries" id="r2q2-tries"></div>
+        </div>
+      </div>
+
+      <!-- MINI PUZZLE 2 -->
+      <div class="mini-puzzle" id="mp2">
+        <div class="mp-label">🔐 FRAGMENT CIPHER — DECODE YOUR ROOM CODE</div>
+        <div class="mp-desc">Your acceleration answer was <span style="color:var(--green2);font-size:16px;">8 m/s²</span>. The cipher:<br>
+        AXIOM uses a <em>NATO phonetic shift</em>: take digit 8, count 8 letters forward in the alphabet starting from A.<br>
+        A(1)→B(2)→C(3)→D(4)→E(5)→F(6)→G(7)→<span style="color:var(--amber)">H(8)</span><br>
+        Then append the result of: <em>8 × 2 = ?</em> (two-digit number).<br>
+        Code = letter + product.</div>
+        <div class="mp-cipher">[ _ - _ _ ]</div>
+        <div class="mp-inp-row">
+          <input type="text" class="mp-inp" id="mp2-inp" placeholder="?-??" maxlength="4">
+          <button class="btn-mp" onclick="checkMP(2,'H16','mp2')">UNLOCK</button>
+        </div>
+        <div class="mp-hint-bubble" id="mp2-mhint"></div>
+      </div>
+
+      <div class="unlock-banner" id="ub2">
+        <div class="unlock-lbl">⚡ ROOM 2 — FRAGMENT RECOVERED</div>
+        <div class="unlock-code-display" id="ud2"></div>
+        <div class="unlock-note">Newton's Chamber stabilised. Proceed to Energy Core.</div>
+      </div>
+      <button class="btn-next" id="bn2" onclick="goRoom(3)">ENTER ENERGY CORE →</button>
+    </div>
+
+    <!-- ======== ROOM 3: ENERGY ======== -->
+    <div class="room" id="room3">
+      <div class="room-hdr">
+        <div class="room-num">03</div>
+        <div class="room-meta">
+          <h2>Energy Reactor Core</h2>
+          <div class="room-mission">⚡ Map energy transformations along the skate track</div>
+          <div class="prog-wrap"><div class="prog-bar" id="pb3" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <div class="card" id="r3q1">
+        <div class="card-tag">CHALLENGE A — Energy Mapping</div>
+        <h3>A skateboarder rolls frictionlessly on a curved track. At the <span class="hl">lowest point</span> of the track, which energy statement is <span class="hl">true</span>?</h3>
+        <div class="opts" id="r3q1-opts">
+          <button class="opt" onclick="tryOpt(this,'r3q1','A','wrong')"><span class="opt-key">A</span>Gravitational PE is maximum, KE is zero</button>
+          <button class="opt" onclick="tryOpt(this,'r3q1','B','wrong')"><span class="opt-key">B</span>Both KE and PE are at their maximum simultaneously</button>
+          <button class="opt" onclick="tryOpt(this,'r3q1','C','correct')"><span class="opt-key">C</span>KE is maximum, gravitational PE is minimum (zero at ground level)</button>
+          <button class="opt" onclick="tryOpt(this,'r3q1','D','wrong')"><span class="opt-key">D</span>Total mechanical energy is less than at the top because it "used up" energy</button>
+        </div>
+        <div class="hint-bubble" id="r3q1-hint">
+          <div class="hint-q-label">🔬 AXIOM-CORE QUERY:</div>
+          <div class="hint-question" id="r3q1-hq"></div>
+          <div class="hint-tries" id="r3q1-tries"></div>
+        </div>
+      </div>
+
+      <div class="card locked-card" id="r3q2">
+        <div class="card-tag">CHALLENGE B — Energy Calculation</div>
+        <h3>A 2 kg ball falls from rest from height <span class="hl">h = 5 m</span>. What is its kinetic energy just before hitting the ground? (g = 10 m/s²)</h3>
+        <div class="formula">KE = mgh = ?</div>
+        <p style="font-size:12px;color:var(--text2)">Enter value in Joules:</p>
+        <div class="inp-row">
+          <input type="number" class="ans-inp" id="r3q2-inp" placeholder="?? J" style="width:130px;">
+          <button class="btn-sub" onclick="tryNum('r3q2',100)">SUBMIT</button>
+        </div>
+        <div class="hint-bubble" id="r3q2-hint">
+          <div class="hint-q-label">🔬 AXIOM-CORE QUERY:</div>
+          <div class="hint-question" id="r3q2-hq"></div>
+          <div class="hint-tries" id="r3q2-tries"></div>
+        </div>
+      </div>
+
+      <!-- MINI PUZZLE 3 -->
+      <div class="mini-puzzle" id="mp3">
+        <div class="mp-label">🔐 FRAGMENT CIPHER — DECODE YOUR ROOM CODE</div>
+        <div class="mp-desc">Your KE answer was <span style="color:var(--green2);font-size:16px;">100 J</span>. The cipher:<br>
+        Take the number of zeros in your answer: <span style="color:var(--amber)">2 zeros</span>.<br>
+        Take the non-zero digit: <span style="color:var(--amber)">1</span>.<br>
+        Raise the non-zero digit to the power of the zero-count: <em>1² = ?</em><br>
+        Then, count how many letters are in the word <em>"ENERGY"</em>: <span style="color:var(--amber)">?</span><br>
+        Code = [power result] + [letter count], formatted as two digits each.</div>
+        <div class="mp-cipher">[ _ _ _ _ ]</div>
+        <div class="mp-inp-row">
+          <input type="text" class="mp-inp" id="mp3-inp" placeholder="????" maxlength="4">
+          <button class="btn-mp" onclick="checkMP(3,'0106','mp3')">UNLOCK</button>
+        </div>
+        <div class="mp-hint-bubble" id="mp3-mhint"></div>
+      </div>
+
+      <div class="unlock-banner" id="ub3">
+        <div class="unlock-lbl">⚡ ROOM 3 — FRAGMENT RECOVERED</div>
+        <div class="unlock-code-display" id="ud3"></div>
+        <div class="unlock-note">Energy Core stabilised. Proceed to Collision Bay.</div>
+      </div>
+      <button class="btn-next" id="bn3" onclick="goRoom(4)">ENTER COLLISION BAY →</button>
+    </div>
+
+    <!-- ======== ROOM 4: MOMENTUM ======== -->
+    <div class="room" id="room4">
+      <div class="room-hdr">
+        <div class="room-num">04</div>
+        <div class="room-meta">
+          <h2>Momentum Collision Bay</h2>
+          <div class="room-mission">💥 Analyse collisions to retrieve the bay lock sequence</div>
+          <div class="prog-wrap"><div class="prog-bar" id="pb4" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <div class="card" id="r4q1">
+        <div class="card-tag">CHALLENGE A — Conservation Law</div>
+        <h3>Two carts collide in an isolated system. Cart A: <span class="hl">5 kg at 6 m/s →</span>. Cart B: <span class="hl">3 kg at −2 m/s ←</span>. What is total momentum BEFORE collision?</h3>
+        <table class="data-table">
+          <tr><th>Cart</th><th>Mass</th><th>Velocity</th><th>p = mv</th></tr>
+          <tr><td>A →</td><td class="val-cell">5 kg</td><td class="val-cell">+6 m/s</td><td class="val-cell">+30 kg·m/s</td></tr>
+          <tr><td>B ←</td><td class="val-cell">3 kg</td><td class="val-cell">−2 m/s</td><td class="val-cell">−6 kg·m/s</td></tr>
+        </table>
+        <div class="opts" id="r4q1-opts">
+          <button class="opt" onclick="tryOpt(this,'r4q1','A','wrong')"><span class="opt-key">A</span>36 kg·m/s (adding magnitudes regardless of direction)</button>
+          <button class="opt" onclick="tryOpt(this,'r4q1','B','correct')"><span class="opt-key">B</span>24 kg·m/s (30 + (−6), taking direction into account)</button>
+          <button class="opt" onclick="tryOpt(this,'r4q1','C','wrong')"><span class="opt-key">C</span>0 kg·m/s (they cancel out perfectly)</button>
+          <button class="opt" onclick="tryOpt(this,'r4q1','D','wrong')"><span class="opt-key">D</span>−24 kg·m/s (B dominates because it moves left)</button>
+        </div>
+        <div class="hint-bubble" id="r4q1-hint">
+          <div class="hint-q-label">🔬 AXIOM-CORE QUERY:</div>
+          <div class="hint-question" id="r4q1-hq"></div>
+          <div class="hint-tries" id="r4q1-tries"></div>
+        </div>
+      </div>
+
+      <div class="card locked-card" id="r4q2">
+        <div class="card-tag">CHALLENGE B — Inelastic Collision</div>
+        <h3>After a perfectly inelastic collision, both carts stick together. Total mass = <span class="hl">8 kg</span>, total momentum = <span class="hl">24 kg·m/s</span>. Find the combined velocity (m/s).</h3>
+        <div class="formula">v_f = p_total ÷ m_total</div>
+        <div class="inp-row">
+          <input type="number" class="ans-inp" id="r4q2-inp" placeholder="??" style="width:120px;" step="0.1">
+          <button class="btn-sub" onclick="tryNum('r4q2',3)">SUBMIT</button>
+        </div>
+        <div class="hint-bubble" id="r4q2-hint">
+          <div class="hint-q-label">🔬 AXIOM-CORE QUERY:</div>
+          <div class="hint-question" id="r4q2-hq"></div>
+          <div class="hint-tries" id="r4q2-tries"></div>
+        </div>
+      </div>
+
+      <!-- MINI PUZZLE 4 -->
+      <div class="mini-puzzle" id="mp4">
+        <div class="mp-label">🔐 FRAGMENT CIPHER — DECODE YOUR ROOM CODE</div>
+        <div class="mp-desc">Your answers were: total momentum = <span style="color:var(--green2)">24</span>, final velocity = <span style="color:var(--green2)">3</span>.<br>
+        The cipher uses a <em>coordinate grid</em>: treat your two answers as (x, y) coordinates.<br>
+        Multiply: <em>x × y = 24 × 3 = ?</em><br>
+        Then take the <em>digit sum</em> of that product: add all digits together until you get a single digit.<br>
+        72 → 7+2 = <span style="color:var(--amber)">?</span><br>
+        Code = [product] + [digit-sum], no separator.</div>
+        <div class="mp-cipher">[ _ _ _ _ ]</div>
+        <div class="mp-inp-row">
+          <input type="text" class="mp-inp" id="mp4-inp" placeholder="????" maxlength="4">
+          <button class="btn-mp" onclick="checkMP(4,'7299','mp4')">UNLOCK</button>
+        </div>
+        <div class="mp-hint-bubble" id="mp4-mhint"></div>
+      </div>
+
+      <div class="unlock-banner" id="ub4">
+        <div class="unlock-lbl">⚡ ROOM 4 — FRAGMENT RECOVERED</div>
+        <div class="unlock-code-display" id="ud4"></div>
+        <div class="unlock-note">Collision Bay cleared. Proceed to Circular Tunnel.</div>
+      </div>
+      <button class="btn-next" id="bn4" onclick="goRoom(5)">ENTER CIRCULAR TUNNEL →</button>
+    </div>
+
+    <!-- ======== ROOM 5: CIRCULAR MOTION ======== -->
+    <div class="room" id="room5">
+      <div class="room-hdr">
+        <div class="room-num">05</div>
+        <div class="room-meta">
+          <h2>Circular Motion Tunnel</h2>
+          <div class="room-mission">🌀 Decode centripetal forces to map the escape corridor</div>
+          <div class="prog-wrap"><div class="prog-bar" id="pb5" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <div class="card" id="r5q1">
+        <div class="card-tag">CHALLENGE A — Direction of Centripetal Force</div>
+        <h3>A satellite orbits Earth. What is the direction of the <span class="hl">centripetal force</span> acting on it?</h3>
+        <div class="opts" id="r5q1-opts">
+          <button class="opt" onclick="tryOpt(this,'r5q1','A','wrong')"><span class="opt-key">A</span>Away from Earth — the satellite is "thrown outward" by circular motion</button>
+          <button class="opt" onclick="tryOpt(this,'r5q1','B','wrong')"><span class="opt-key">B</span>Tangent to the orbit — in the direction of travel</button>
+          <button class="opt" onclick="tryOpt(this,'r5q1','C','correct')"><span class="opt-key">C</span>Toward Earth — gravity pulls the satellite inward, providing centripetal force</button>
+          <button class="opt" onclick="tryOpt(this,'r5q1','D','wrong')"><span class="opt-key">D</span>Perpendicular to the orbital plane</button>
+        </div>
+        <div class="hint-bubble" id="r5q1-hint">
+          <div class="hint-q-label">🔬 AXIOM-CORE QUERY:</div>
+          <div class="hint-question" id="r5q1-hq"></div>
+          <div class="hint-tries" id="r5q1-tries"></div>
+        </div>
+      </div>
+
+      <div class="card locked-card" id="r5q2">
+        <div class="card-tag">CHALLENGE B — Centripetal Force Magnitude</div>
+        <h3>Calculate the centripetal force on a <span class="hl">0.5 kg</span> ball moving at <span class="hl">4 m/s</span> in a circle of radius <span class="hl">2 m</span>.</h3>
+        <div class="formula">F_c = mv² ÷ r = ?</div>
+        <p style="font-size:12px;color:var(--text2)">Answer in Newtons:</p>
+        <div class="inp-row">
+          <input type="number" class="ans-inp" id="r5q2-inp" placeholder="?? N" style="width:120px;" step="0.1">
+          <button class="btn-sub" onclick="tryNum('r5q2',4)">SUBMIT</button>
+        </div>
+        <div class="hint-bubble" id="r5q2-hint">
+          <div class="hint-q-label">🔬 AXIOM-CORE QUERY:</div>
+          <div class="hint-question" id="r5q2-hq"></div>
+          <div class="hint-tries" id="r5q2-tries"></div>
+        </div>
+      </div>
+
+      <!-- MINI PUZZLE 5 -->
+      <div class="mini-puzzle" id="mp5">
+        <div class="mp-label">🔐 FRAGMENT CIPHER — DECODE YOUR ROOM CODE</div>
+        <div class="mp-desc">Your centripetal force was <span style="color:var(--green2)">4 N</span>. The cipher uses a <em>mirror-prime</em> system:<br>
+        • Start with 4. Find the <em>next prime number</em> after 4: <span style="color:var(--amber)">?</span><br>
+        • Mirror it (reverse digits): if prime is a 1-digit number, mirror = itself.<br>
+        • Then: count the sides of the shape named <em>"pentagon"</em>: <span style="color:var(--amber)">?</span><br>
+        • Code = [prime] × [sides] — formatted as a 2-digit number.</div>
+        <div class="mp-cipher">[ _ _ ]</div>
+        <div class="mp-inp-row">
+          <input type="text" class="mp-inp" id="mp5-inp" placeholder="??" maxlength="2">
+          <button class="btn-mp" onclick="checkMP(5,'25','mp5')">UNLOCK</button>
+        </div>
+        <div class="mp-hint-bubble" id="mp5-mhint"></div>
+      </div>
+
+      <div class="unlock-banner" id="ub5">
+        <div class="unlock-lbl">⚡ ROOM 5 — FRAGMENT RECOVERED</div>
+        <div class="unlock-code-display" id="ud5"></div>
+        <div class="unlock-note">Circular Tunnel mapped. Final room: Torque Reactor.</div>
+      </div>
+      <button class="btn-next" id="bn5" onclick="goRoom(6)">ENTER TORQUE REACTOR →</button>
+    </div>
+
+    <!-- ======== ROOM 6: TORQUE ======== -->
+    <div class="room" id="room6">
+      <div class="room-hdr">
+        <div class="room-num">06</div>
+        <div class="room-meta">
+          <h2>Torque Reactor — FINAL</h2>
+          <div class="room-mission">🔧 Balance the reactor arms to unlock AXIOM-CORE's master sequence</div>
+          <div class="prog-wrap"><div class="prog-bar" id="pb6" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <div class="card" id="r6q1">
+        <div class="card-tag">CHALLENGE A — Torque Concept</div>
+        <h3>A mechanic applies a force at a greater distance from a bolt. What happens to the <span class="hl">torque</span>?</h3>
+        <div class="opts" id="r6q1-opts">
+          <button class="opt" onclick="tryOpt(this,'r6q1','A','wrong')"><span class="opt-key">A</span>Torque decreases — more distance means force spreads out</button>
+          <button class="opt" onclick="tryOpt(this,'r6q1','B','correct')"><span class="opt-key">B</span>Torque increases — τ = F × r, so greater r gives greater torque</button>
+          <button class="opt" onclick="tryOpt(this,'r6q1','C','wrong')"><span class="opt-key">C</span>Torque stays the same — only the force magnitude matters</button>
+          <button class="opt" onclick="tryOpt(this,'r6q1','D','wrong')"><span class="opt-key">D</span>Torque becomes negative — distance opposes force</button>
+        </div>
+        <div class="hint-bubble" id="r6q1-hint">
+          <div class="hint-q-label">🔬 AXIOM-CORE QUERY:</div>
+          <div class="hint-question" id="r6q1-hq"></div>
+          <div class="hint-tries" id="r6q1-tries"></div>
+        </div>
+      </div>
+
+      <div class="card locked-card" id="r6q2">
+        <div class="card-tag">CHALLENGE B — Torque Balance</div>
+        <h3>The reactor seesaw: <span class="hl">12 N</span> at <span class="hl">3 m</span> left of pivot. An unknown force <span class="hl">F</span> at <span class="hl">4 m</span> right. Find F to balance.</h3>
+        <div class="diagram-wrap">
+          <svg width="300" height="100" viewBox="0 0 300 100" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="150,58 140,78 160,78" fill="#2a3a1a" stroke="#8ac83c" stroke-width="1"/>
+            <line x1="20" y1="52" x2="280" y2="52" stroke="#8ac83c" stroke-width="2.5"/>
+            <line x1="78" y1="52" x2="78" y2="10" stroke="#ff4040" stroke-width="1.5"/>
+            <polygon points="74,13 78,1 82,13" fill="#ff4040"/>
+            <text x="42" y="44" fill="#ff4040" font-size="11" font-family="monospace">12 N</text>
+            <text x="84" y="68" fill="#3a5020" font-size="9" font-family="monospace">3m</text>
+            <line x1="78" y1="88" x2="150" y2="88" stroke="#3a5020" stroke-width="1" stroke-dasharray="3"/>
+            <line x1="222" y1="52" x2="222" y2="10" stroke="#ffa01e" stroke-width="1.5"/>
+            <polygon points="218,13 222,1 226,13" fill="#ffa01e"/>
+            <text x="225" y="44" fill="#ffa01e" font-size="11" font-family="monospace">F = ?</text>
+            <text x="168" y="68" fill="#3a5020" font-size="9" font-family="monospace">4m</text>
+            <line x1="150" y1="88" x2="222" y2="88" stroke="#3a5020" stroke-width="1" stroke-dasharray="3"/>
+          </svg>
+        </div>
+        <div class="formula">τ_left = τ_right → 12 × 3 = F × 4</div>
+        <div class="inp-row">
+          <input type="number" class="ans-inp" id="r6q2-inp" placeholder="?? N" style="width:120px;" step="0.1">
+          <button class="btn-sub" onclick="tryNum('r6q2',9)">SUBMIT</button>
+        </div>
+        <div class="hint-bubble" id="r6q2-hint">
+          <div class="hint-q-label">🔬 AXIOM-CORE QUERY:</div>
+          <div class="hint-question" id="r6q2-hq"></div>
+          <div class="hint-tries" id="r6q2-tries"></div>
+        </div>
+      </div>
+
+      <!-- MINI PUZZLE 6 -->
+      <div class="mini-puzzle" id="mp6">
+        <div class="mp-label">🔐 FRAGMENT CIPHER — FINAL LOCK</div>
+        <div class="mp-desc">Your torque balance answer was <span style="color:var(--green2)">9 N</span>. Final cipher — <em>Fibonacci position</em>:<br>
+        • The Fibonacci sequence: 1, 1, 2, 3, 5, 8, <span style="color:var(--amber)">13</span>, 21…<br>
+        • Find which position in the sequence the number <em>9</em> is closest to WITHOUT exceeding: that's position <span style="color:var(--amber)">?</span> (8 is at position 6).<br>
+        • Multiply your torque answer by that position: 9 × 6 = <span style="color:var(--amber)">?</span><br>
+        • Code = that product as a 2-digit number.</div>
+        <div class="mp-cipher">[ _ _ ]</div>
+        <div class="mp-inp-row">
+          <input type="text" class="mp-inp" id="mp6-inp" placeholder="??" maxlength="2">
+          <button class="btn-mp" onclick="checkMP(6,'54','mp6')">UNLOCK</button>
+        </div>
+        <div class="mp-hint-bubble" id="mp6-mhint"></div>
+      </div>
+
+      <div class="unlock-banner" id="ub6">
+        <div class="unlock-lbl">⚡ ROOM 6 — FINAL FRAGMENT RECOVERED</div>
+        <div class="unlock-code-display" id="ud6"></div>
+        <div class="unlock-note">All six fragments obtained. Enter them into the Master Control below.</div>
+      </div>
+      <button class="btn-next" id="bn6" onclick="showFinalPortal()" style="display:none;">⚡ OPEN MASTER CONTROL →</button>
+
+      <!-- FINAL PORTAL -->
+      <div class="card locked-card" id="final-portal">
+        <div class="card-tag">🔐 AXIOM-CORE MASTER CONTROL — ENTER ALL FRAGMENTS</div>
+        <h3>The Master Control requires all 6 room codes to unlock. Enter them exactly:</h3>
+        <div class="final-grid" style="margin-top:16px;">
+          <div class="final-field"><label>ROOM 1 — KINEMATICS</label><input id="fi1" placeholder="4-C" maxlength="5"></div>
+          <div class="final-field"><label>ROOM 2 — NEWTON</label><input id="fi2" placeholder="H16" maxlength="5"></div>
+          <div class="final-field"><label>ROOM 3 — ENERGY</label><input id="fi3" placeholder="0106" maxlength="4"></div>
+          <div class="final-field"><label>ROOM 4 — MOMENTUM</label><input id="fi4" placeholder="7299" maxlength="4"></div>
+          <div class="final-field"><label>ROOM 5 — CIRCULAR</label><input id="fi5" placeholder="25" maxlength="2"></div>
+          <div class="final-field"><label>ROOM 6 — TORQUE</label><input id="fi6" placeholder="54" maxlength="2"></div>
+        </div>
+        <button class="btn-escape" onclick="triggerEscape()">⚡ RESTORE AXIOM-CORE</button>
+        <div class="hint-bubble" id="fi-fb" style="margin-top:12px;"></div>
+      </div>
+    </div><!-- end room6 -->
+
+  </div><!-- end main -->
+</div><!-- end screen-game -->
+
+<!-- ============ VICTORY ============ -->
+<div class="screen hidden" id="screen-victory">
+  <div class="vic-title">LAB RESTORED</div>
+  <div class="vic-sub">[ AXIOM-CORE DEACTIVATED — ALL SYSTEMS NOMINAL ]</div>
+  <div class="score-card">
+    <h3>// MISSION DEBRIEF //</h3>
+    <div class="score-row"><span>Team</span><span class="sv" id="sv-team">—</span></div>
+    <div class="score-row"><span>Rooms Cleared</span><span class="sv">6 / 6</span></div>
+    <div class="score-row"><span>Physics Points</span><span class="sv" id="sv-pp">—</span></div>
+    <div class="score-row"><span>Speed Bonus</span><span class="sv" id="sv-sp">—</span></div>
+    <div class="score-row"><span>Penalty (wrong attempts)</span><span class="sv" id="sv-pen" style="color:var(--red)">—</span></div>
+    <div class="score-total" id="sv-total">—</div>
+  </div>
+  <div class="lb-wrap">
+    <h3>// LEADERBOARD //</h3>
+    <div id="lb-body"></div>
+  </div>
+  <button class="btn-launch" onclick="resetGame()">↩ RESTART</button>
+</div>
+
+<!-- ============ GAMEOVER ============ -->
+<div class="screen hidden" id="screen-gameover">
+  <div class="go-title">LOCKDOWN</div>
+  <div style="font-family:var(--font-mono);font-size:12px;color:var(--red);letter-spacing:3px;">[ AXIOM-CORE LOCKDOWN COMPLETE — MISSION FAILED ]</div>
+  <div class="go-box">
+    AXIOM-CORE has completed its lockdown sequence.<br>Your team could not restore all subsystems in time.<br><br>
+    Rooms cleared: <span style="color:var(--green2)" id="go-rooms">0</span> / 6<br>
+    Final score: <span style="color:var(--amber)" id="go-score">0</span> pts
+  </div>
+  <button class="btn-launch" style="background:linear-gradient(135deg,var(--red),#600000);color:#fff;" onclick="resetGame()">↩ TRY AGAIN</button>
+</div>
+
+<!-- ===== JAVASCRIPT ===== -->
+<script>
+// =====================
+// HINT BANKS — Socratic questions only, no answers
+// =====================
+const HINTS = {
+  // [wrong attempt 1, wrong attempt 2, wrong attempt 3]
+  'r1q1': [
+    "What does the SLOPE of a velocity-time graph represent physically?",
+    "If acceleration is constant, how should the rate of change of velocity appear over time — steady or varying?",
+    "Between a curved line and a straight line on a v-t graph, which one has a constant slope (constant rate of change)?"
+  ],
+  'r1q2': [
+    "What does each variable in v = u + at represent? Which values have been given to you?",
+    "If you multiply 4 m/s² by 5 s, what physical quantity do you get, and what unit does it have?",
+    "Start by computing a × t first. Then add that to u. What do you get?"
+  ],
+  'r2q1': [
+    "Newton's First Law states that a body continues at constant velocity unless acted upon by what?",
+    "If the crate is NOT accelerating, what must be true about the NET force — the vector sum of all forces?",
+    "Friction acts left, applied force acts right. If velocity is constant, what must be true about their magnitudes?"
+  ],
+  'r2q2': [
+    "The formula is a = F ÷ m. You have both F and m — what operation connects them?",
+    "48 divided by 6: how many times does 6 fit into 48?",
+    "Try calculating 6 × 7 and 6 × 8 — which product equals 48?"
+  ],
+  'r3q1': [
+    "At the lowest point, is the height above the ground maximum or minimum?",
+    "If PE = mgh, what happens to PE when h is at its smallest value?",
+    "If total mechanical energy is conserved, and PE is at minimum at the bottom, what must be true about KE?"
+  ],
+  'r3q2': [
+    "KE gained equals PE lost (energy conservation). What formula gives gravitational PE?",
+    "PE = mgh. Substitute m=2, g=10, h=5 step by step. What is m × g first?",
+    "You found m × g = 20. Now multiply that by h = 5. What is 20 × 5?"
+  ],
+  'r4q1': [
+    "Momentum is a vector — direction matters. How do we handle opposite directions mathematically?",
+    "Cart A moves RIGHT (+), Cart B moves LEFT (−). What is 30 + (−6)?",
+    "Think of it like adding positive and negative numbers on a number line: +30 and −6. What is the net?"
+  ],
+  'r4q2': [
+    "After sticking together, what single formula gives the common velocity?",
+    "v_f = total momentum ÷ total mass. You have both values — divide them.",
+    "24 ÷ 8 = ? Think: how many 8s fit in 24?"
+  ],
+  'r5q1': [
+    "What force keeps the Moon in orbit around Earth? In which direction does that force pull?",
+    "The word 'centripetal' comes from Latin meaning 'seeking the center.' What does that imply about direction?",
+    "If there were no force pulling inward, which path would the satellite take — curved or straight?"
+  ],
+  'r5q2': [
+    "Write out F_c = mv²/r. Which values correspond to m, v, and r in this problem?",
+    "First compute v²: 4² = ? Then multiply by m = 0.5. What do you get before dividing?",
+    "You should have (0.5 × 16) in the numerator. That equals 8. Now divide 8 by r = 2."
+  ],
+  'r6q1': [
+    "The formula for torque is τ = F × r. If F stays the same but r increases, what happens to τ?",
+    "Think of a door: is it easier to push near the hinge or far from it? What does that tell you about r's role?",
+    "Mathematically, τ = F × r. If r doubles while F stays fixed, torque ___?"
+  ],
+  'r6q2': [
+    "For rotational equilibrium, clockwise torque must equal counterclockwise torque. Write the equation.",
+    "τ_left = 12 × 3 = ? Set that equal to τ_right = F × 4. Solve for F.",
+    "12 × 3 = 36. If F × 4 = 36, then F = 36 ÷ 4. What is that?"
+  ],
+};
+
+// Mini-puzzle Socratic hints
+const MP_HINTS = {
+  'mp1': [
+    "The first digit of 23 is 2. What is 2 squared (2²)?",
+    "The second digit is 3. The 3rd letter of the alphabet is…?",
+    "Combine [2²] with [3rd letter]: that's [4] and [C]. How do you write the code?"
+  ],
+  'mp2': [
+    "Count 8 letters from A: A=1, B=2… which letter is number 8?",
+    "Your letter is H. Now compute 8 × 2 = ? That's a two-digit number.",
+    "Combine the letter H with the product 16. No space, just concatenate."
+  ],
+  'mp3': [
+    "How many zeros are in 100? Count carefully.",
+    "Raise 1 to the power of 2: what is 1²?",
+    "Count the letters in the word ENERGY: E-N-E-R-G-Y. How many? Then write [01] and [06] together."
+  ],
+  'mp4': [
+    "Multiply 24 × 3. What is the result?",
+    "Take 72. Add its digits together: 7 + 2 = ?",
+    "Write 72 followed by 9 (no separator): that gives you a 4-character code."
+  ],
+  'mp5': [
+    "List primes: 2, 3, 5, 7, 11… Which prime comes right after 4?",
+    "The next prime after 4 is 5. A pentagon has how many sides?",
+    "Multiply 5 (the prime) by 5 (pentagon sides). What is the product?"
+  ],
+  'mp6': [
+    "Fibonacci: 1,1,2,3,5,8,13,21… Which Fibonacci number is ≤ 9 and the largest?",
+    "8 is at position 6 in the Fibonacci sequence. Now compute 9 × 6.",
+    "9 × 6 = 54. That IS the 2-digit code."
+  ],
+};
+
+// Final answers
+const FINAL_ANSWERS = {
+  fi1:'4-C', fi2:'H16', fi3:'0106', fi4:'7299', fi5:'25', fi6:'54'
+};
+
+const CODES = ['4-C','H16','0106','7299','25','54'];
+const CODE_LABELS = ['4-C','H16','0106','7299','25','54'];
+
+// =====================
+// STATE
+// =====================
+let G = {
+  team:'', size:3, score:0,
+  room:1, done:[false,false,false,false,false,false],
+  wrongCounts:{}, // id -> count
+  penalties:0,
+  timeLeft:45*60,
+  timerID:null,
+  startTime:0,
+};
+
+// =====================
+// HELPERS
+// =====================
+function setSize(btn, n) {
+  document.querySelectorAll('.size-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  G.size = n;
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+}
+
+function addScore(pts) {
+  G.score += pts;
+  const el = document.getElementById('hScore');
+  el.textContent = G.score;
+  el.style.color='#fff';
+  setTimeout(()=>{el.style.color='';},400);
+}
+
+function wrongCount(id) {
+  G.wrongCounts[id] = (G.wrongCounts[id]||0)+1;
+  return G.wrongCounts[id];
+}
+
+function getHintText(id, attempt) {
+  const bank = HINTS[id];
+  if (!bank) return "Think carefully about the underlying physics concept.";
+  return bank[Math.min(attempt-1, bank.length-1)];
+}
+
+function showHintBubble(id, hqId, triesId, attempt) {
+  const bubble = document.getElementById(id+'-hint');
+  const hq = document.getElementById(id+'-hq');
+  const tr = document.getElementById(id+'-tries');
+  if (!bubble) return;
+  bubble.classList.add('show');
+  hq.textContent = getHintText(id, attempt);
+  tr.textContent = `Attempt ${attempt} — think about this before trying again.`;
+  // Deduct score for each wrong attempt (cap at 3 deductions)
+  if (attempt <= 3) {
+    G.score = Math.max(0, G.score - 5);
+    G.penalties += 5;
+    document.getElementById('hScore').textContent = G.score;
+  }
+}
+
+function unlockCard(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove('locked-card');
+  el.scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+function updateProg(n, pct) {
+  document.getElementById('pb'+n).style.width = pct+'%';
+}
+
+function updateNav(n, state) {
+  const el = document.getElementById('nav'+n);
+  el.className = 'nav-item '+state;
+  document.getElementById('ns'+n).textContent = state==='done'?'✓':'';
+}
+
+// =====================
+// MULTIPLE CHOICE LOGIC
+// =====================
+function tryOpt(btn, qid, key, result) {
+  const count = wrongCount(qid+'_try');
+  if (result === 'correct') {
+    btn.classList.add('correct-ans');
+    disableOpts(qid+'-opts');
+    addScore(50);
+    onPartCorrect(qid);
+  } else {
+    btn.classList.add('wrong-ans');
+    btn.disabled = true;
+    const n = (G.wrongCounts[qid+'_try']||0);
+    G.wrongCounts[qid+'_try'] = n;
+    showHintBubble(qid, qid, qid, n+1);
+    G.wrongCounts[qid+'_try'] = n+1;
+    // reset animation
+    setTimeout(()=>{ btn.classList.remove('wrong-ans'); btn.disabled=false;
+      // re-enable only this wrong button to try again
+      btn.disabled=false;
+    },500);
+  }
+}
+
+function disableOpts(containerId) {
+  const c = document.getElementById(containerId);
+  if (c) c.querySelectorAll('.opt').forEach(b=>{b.disabled=true;b.style.cursor='default';});
+}
+
+// =====================
+// NUMERIC INPUT LOGIC
+// =====================
+function tryNum(qid, correct) {
+  const inp = document.getElementById(qid+'-inp');
+  const val = parseFloat(inp.value);
+  if (isNaN(val)) { inp.classList.add('bad'); setTimeout(()=>inp.classList.remove('bad'),500); return; }
+  const n = (G.wrongCounts[qid]||0);
+  if (Math.abs(val - correct) < 0.01) {
+    inp.classList.add('ok');
+    inp.disabled = true;
+    inp.nextElementSibling.disabled = true;
+    addScore(50);
+    onPartCorrect(qid);
+  } else {
+    inp.classList.add('bad');
+    inp.value = '';
+    G.wrongCounts[qid] = n+1;
+    showHintBubble(qid, qid, qid, n+1);
+    setTimeout(()=>inp.classList.remove('bad'),500);
+  }
+}
+
+// =====================
+// MINI PUZZLE CHECK
+// =====================
+function checkMP(roomNum, correct, mpId) {
+  const inp = document.getElementById(mpId+'-inp');
+  const val = inp.value.trim().toUpperCase().replace(/\s/g,'');
+  const ans = correct.toUpperCase();
+  const hintEl = document.getElementById(mpId+'-mhint');
+  const n = (G.wrongCounts[mpId]||0);
+  if (val === ans) {
+    inp.classList.add('ok');
+    inp.disabled = true;
+    inp.nextElementSibling.disabled = true;
+    addScore(100);
+    G.done[roomNum-1] = true;
+    // Show unlock banner
+    const ub = document.getElementById('ub'+roomNum);
+    const ud = document.getElementById('ud'+roomNum);
+    ub.classList.add('show');
+    ud.textContent = correct;
+    // Update sidebar code
+    const cc = document.getElementById('cc'+roomNum);
+    cc.textContent = correct;
+    cc.classList.remove('hidden-val');
+    // Show next button
+    const bn = document.getElementById('bn'+roomNum);
+    bn.classList.add('show');
+    // Nav
+    updateNav(roomNum,'done');
+    if (roomNum < 6) updateNav(roomNum+1,'');
+    updateProg(roomNum, 100);
+    ub.scrollIntoView({behavior:'smooth',block:'center'});
+  } else {
+    inp.classList.add('bad');
+    G.wrongCounts[mpId] = n+1;
+    // Socratic mini-puzzle hint
+    const bank = MP_HINTS[mpId];
+    const hint = bank ? bank[Math.min(n, bank.length-1)] : "Re-read the cipher instructions carefully.";
+    hintEl.textContent = '🔬 Think: ' + hint;
+    hintEl.classList.add('show');
+    G.score = Math.max(0, G.score - 5);
+    G.penalties += 5;
+    document.getElementById('hScore').textContent = G.score;
+    setTimeout(()=>{ inp.classList.remove('bad'); inp.value=''; }, 500);
+  }
+}
+
+// =====================
+// PART CORRECT HANDLER
+// =====================
+function onPartCorrect(qid) {
+  // Map qid to room number and part
+  const map = {
+    'r1q1':{r:1,part:'A'}, 'r1q2':{r:1,part:'B'},
+    'r2q1':{r:2,part:'A'}, 'r2q2':{r:2,part:'B'},
+    'r3q1':{r:3,part:'A'}, 'r3q2':{r:3,part:'B'},
+    'r4q1':{r:4,part:'A'}, 'r4q2':{r:4,part:'B'},
+    'r5q1':{r:5,part:'A'}, 'r5q2':{r:5,part:'B'},
+    'r6q1':{r:6,part:'A'}, 'r6q2':{r:6,part:'B'},
+  };
+  const info = map[qid];
+  if (!info) return;
+  const {r,part} = info;
+  if (part === 'A') {
+    updateProg(r, 35);
+    // unlock Part B
+    setTimeout(()=>{ unlockCard('r'+r+'q2'); }, 400);
+  } else {
+    updateProg(r, 70);
+    // show mini puzzle
+    setTimeout(()=>{
+      const mp = document.getElementById('mp'+r);
+      if (mp) { mp.classList.add('show'); mp.scrollIntoView({behavior:'smooth',block:'center'}); }
+    }, 500);
+  }
+}
+
+// =====================
+// ROOM NAVIGATION
+// =====================
+function goRoom(n) {
+  document.querySelectorAll('.room').forEach(r=>r.classList.remove('active'));
+  document.getElementById('room'+n).classList.add('active');
+  G.room = n;
+  document.getElementById('hRoom').textContent = n+'/6';
+  updateNav(n,'active');
+  document.querySelector('.main').scrollTop = 0;
+}
+
+// =====================
+// FINAL PORTAL
+// =====================
+function showFinalPortal() {
+  const fp = document.getElementById('final-portal');
+  fp.classList.remove('locked-card');
+  fp.scrollIntoView({behavior:'smooth'});
+}
+
+function triggerEscape() {
+  let allOk = true;
+  for (const [id, ans] of Object.entries(FINAL_ANSWERS)) {
+    const inp = document.getElementById(id);
+    const val = inp.value.trim().toUpperCase().replace(/\s/g,'');
+    if (val === ans.toUpperCase()) {
+      inp.classList.add('ok');
+    } else {
+      inp.classList.add('bad');
+      allOk = false;
+      setTimeout(()=>inp.classList.remove('bad'),600);
+    }
+  }
+  if (allOk) {
+    clearInterval(G.timerID);
+    addScore(200);
+    setTimeout(showVictory, 800);
+  } else {
+    const fb = document.getElementById('fi-fb');
+    fb.classList.add('show');
+    document.getElementById('fi-fb').style.display='block';
+    document.querySelector('#fi-fb .hint-question') && (document.querySelector('#fi-fb .hint-question').textContent='');
+    // Show a Socratic hint instead of "wrong"
+    fb.innerHTML = `<div class="hint-q-label">🔬 CHECK YOUR FRAGMENTS</div>
+      <div style="font-family:var(--font-mono);font-size:12px;color:var(--amber)">
+        One or more codes are incorrect. Go back to each room's cipher section — did you follow every step of the cipher exactly? Check which fields are highlighted in red.
+      </div>`;
+  }
+}
+
+// =====================
+// TIMER
+// =====================
+function startTimer() {
+  G.timerID = setInterval(()=>{
+    G.timeLeft--;
+    const m = Math.floor(G.timeLeft/60);
+    const s = G.timeLeft%60;
+    const el = document.getElementById('timer');
+    el.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    el.className = 'timer';
+    if (G.timeLeft <= 300) el.classList.add('warn');
+    if (G.timeLeft <= 60) el.classList.add('crit');
+    if (G.timeLeft <= 0) { clearInterval(G.timerID); gameOver(); }
+  },1000);
+}
+
+// =====================
+// START
+// =====================
+function startGame() {
+  const name = document.getElementById('teamName').value.trim();
+  if (!name) { document.getElementById('teamName').focus(); return; }
+  G.team = name.toUpperCase();
+  G.startTime = Date.now();
+  document.getElementById('hTeam').textContent = G.team;
+  showScreen('screen-game');
+  startTimer();
+}
+
+// =====================
+// VICTORY
+// =====================
+function showVictory() {
+  const timeBonus = Math.floor(G.timeLeft / 60) * 15;
+  const total = G.score + timeBonus;
+  document.getElementById('sv-team').textContent = G.team;
+  document.getElementById('sv-pp').textContent = G.score - 200 + ' pts';
+  document.getElementById('sv-sp').textContent = '+' + timeBonus + ' pts';
+  document.getElementById('sv-pen').textContent = '-' + G.penalties + ' pts';
+  document.getElementById('sv-total').textContent = total + ' PTS';
+  // Leaderboard
+  let lb = JSON.parse(localStorage.getItem('axiomLB')||'[]');
+  lb.push({name:G.team, pts:total, date:new Date().toLocaleDateString()});
+  lb.sort((a,b)=>b.pts-a.pts);
+  lb = lb.slice(0,8);
+  localStorage.setItem('axiomLB', JSON.stringify(lb));
+  const medals = ['🥇','🥈','🥉','4','5','6','7','8'];
+  document.getElementById('lb-body').innerHTML = lb.slice(0,5).map((e,i)=>
+    `<div class="lb-row"><div class="lb-rank">${medals[i]}</div><div class="lb-name">${e.name}</div><div class="lb-pts">${e.pts}</div></div>`
+  ).join('');
+  showScreen('screen-victory');
+  spawnConfetti();
+}
+
+// =====================
+// GAMEOVER
+// =====================
+function gameOver() {
+  const rooms = G.done.filter(Boolean).length;
+  document.getElementById('go-rooms').textContent = rooms;
+  document.getElementById('go-score').textContent = G.score;
+  showScreen('screen-gameover');
+}
+
+// =====================
+// RESET
+// =====================
+function resetGame() {
+  clearInterval(G.timerID);
+  G = {team:'',size:3,score:0,room:1,done:[false,false,false,false,false,false],
+       wrongCounts:{},penalties:0,timeLeft:45*60,timerID:null,startTime:0};
+  // Reset DOM
+  document.querySelectorAll('.ans-inp,.mp-inp,.final-field input,.lab-input').forEach(i=>{
+    i.value='';i.disabled=false;i.className=i.className.replace(/ok|bad/g,'').trim();
+  });
+  document.querySelectorAll('.opt').forEach(b=>{
+    b.disabled=false;b.className='opt';b.style.cursor='';
+    b.onclick = b.onclick; // keep handler
+  });
+  document.querySelectorAll('.hint-bubble,.mp-hint-bubble').forEach(h=>h.classList.remove('show'));
+  document.querySelectorAll('.mini-puzzle').forEach(m=>m.classList.remove('show'));
+  document.querySelectorAll('.unlock-banner').forEach(u=>u.classList.remove('show'));
+  document.querySelectorAll('.btn-next').forEach(b=>b.classList.remove('show'));
+  document.querySelectorAll('.prog-bar').forEach(b=>b.style.width='0%');
+  document.querySelectorAll('.card').forEach(c=>{
+    if (c.id && (c.id.endsWith('q2') || c.id==='final-portal')) {
+      c.classList.add('locked-card');
+    }
+  });
+  // Reset opt correct/wrong marks
+  document.querySelectorAll('.opt.correct-ans,.opt.wrong-ans').forEach(b=>{
+    b.classList.remove('correct-ans','wrong-ans');
+    b.disabled=false;
+  });
+  document.querySelectorAll('.code-chip .chip-val').forEach(v=>{
+    v.textContent='· · ·';v.classList.add('hidden-val');
+  });
+  document.querySelectorAll('.nav-item').forEach((el,i)=>{
+    el.className = 'nav-item '+(i===0?'active':'locked');
+  });
+  document.getElementById('hScore').textContent='0';
+  document.getElementById('hRoom').textContent='1/6';
+  document.getElementById('timer').textContent='45:00';
+  document.getElementById('timer').className='timer';
+  document.getElementById('teamName').value='';
+  document.querySelectorAll('.size-btn').forEach((b,i)=>b.classList.toggle('active',i===0));
+  // Show first room
+  document.querySelectorAll('.room').forEach(r=>r.classList.remove('active'));
+  document.getElementById('room1').classList.add('active');
+  // Re-attach opt handlers (they're inline, so ok)
+  showScreen('screen-intro');
+}
+
+// =====================
+// CONFETTI
+// =====================
+function spawnConfetti() {
+  const c = document.getElementById('cft');
+  c.innerHTML='';
+  const colors=['#8ac83c','#ffa01e','#b4e05a','#ffcc70','#fff','#ff4040'];
+  for(let i=0;i<70;i++){
+    const p=document.createElement('div');
+    p.className='cft-p';
+    const col=colors[Math.floor(Math.random()*colors.length)];
+    p.style.cssText=`
+      left:${Math.random()*100}vw;
+      background:${col};
+      width:${Math.random()*10+4}px;height:${Math.random()*10+4}px;
+      border-radius:${Math.random()>.5?'50%':'2px'};
+      animation-duration:${Math.random()*2+2}s;
+      animation-delay:${Math.random()*2}s;
+    `;
+    c.appendChild(p);
+  }
+  setTimeout(()=>c.innerHTML='',5000);
+}
+
+// =====================
+// KEYBOARD
+// =====================
+document.addEventListener('keydown',e=>{
+  if (e.key==='Enter') {
+    const focused = document.activeElement;
+    if (focused && focused.classList.contains('ans-inp')) {
+      focused.nextElementSibling && focused.nextElementSibling.click();
+    }
+    if (focused && focused.classList.contains('mp-inp')) {
+      focused.nextElementSibling && focused.nextElementSibling.click();
+    }
+    if (focused && focused.id && focused.id.startsWith('fi')) {
+      // tab to next or submit
+    }
+  }
+});
+
+// btn-next for room 6 is show after mp6 done — handled in checkMP
+
+</script>
+</body>
+</html>
